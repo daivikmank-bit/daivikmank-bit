@@ -47,7 +47,6 @@ jobs:
           <rect width="960" height="286" rx="20" fill="#081523"/>
           <text x="32" y="61" font-size="40" font-weight="bold" letter-spacing="-1">Daivik Mankame</text>
           <text x="34" y="94" class="label">APPLIED ML  /  EMBEDDED SYSTEMS</text>
-          </g><use color="#63fbd4" href="#wave" class="line" style="stroke-dasharray:75 405"/>
           <text x="34" y="146" class="label">CONTRIBUTIONS  /  PAST YEAR</text>
           <text x="926" y="146" text-anchor="end" font-size="21" font-weight="bold">{total:,}</text>''']
           step = 896 / len(weeks)
