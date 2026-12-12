@@ -7,7 +7,7 @@ I study **Artificial Intelligence and Machine Learning at RV College of Engineer
 | Project | What I’m exploring |
 | --- | --- |
 | [**FedSpace-mini**](https://github.com/daivikmank-bit/FedSpace-mini) | Can an ESP32 detect mechanical faults from vibration data? I’m measuring inference time, memory and energy per decision for an INT8 model. |
-| **UrjaSetu** | A simulation of 64 metered nodes and four transformers that tests how neighbours can trade solar power while keeping transformer temperatures in check. |
+| [**UrjaSetu**](https://github.com/abhi8667/urjasetu_bitnbuild) | A simulation of 64 metered nodes and four transformers that tests how neighbours can trade solar power while keeping transformer temperatures in check. |
 | [**Project ARISE**](https://github.com/daivikmank-bit/Project-ARISE) · [Backend](https://github.com/daivikmank-bit/arise-backend) | A research prototype for early sepsis prediction using time series from the PhysioNet 2019 ICU dataset. |
 | [**FlockCare**](https://github.com/daivikmank-bit/FlockCare) | A convolutional model that looks for poultry coughs in phone recordings. |
 | [**CipherDrop**](https://github.com/daivikmank-bit/clonefest2.0-cipherdrop) | A team project exploring how to share encrypted text while keeping the contents private from the server. |
