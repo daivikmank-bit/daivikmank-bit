@@ -15,29 +15,38 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Read GitHub contribution calendar
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api graphql -f login="$GITHUB_REPOSITORY_OWNER" -f query='
-            query($login: String!) {
-              user(login: $login) {
-                contributionsCollection {
-                  contributionCalendar {
-                    weeks { contributionDays { weekday contributionLevel } }
-                  }
-                }
-              }
-            }' --jq '.data.user.contributionsCollection.contributionCalendar.weeks' > "$RUNNER_TEMP/weeks.json"
-      - name: Draw the animated SVG
+      - name: Read public calendar dates and draw the gecko
         shell: python
         run: |
-          import os, json, datetime
+          import os
+          from datetime import date, timedelta
+          from html.parser import HTMLParser
           from pathlib import Path
-          weeks = json.loads((Path(os.environ['RUNNER_TEMP']) / 'weeks.json').read_text())
-          assert 50 <= len(weeks) <= 54
-          colors = dict(zip(['NONE','FIRST_QUARTILE','SECOND_QUARTILE','THIRD_QUARTILE','FOURTH_QUARTILE'],
-                            ['#151b23','#033a16','#196c2e','#2ea043','#56d364']))
+          from urllib.request import Request, urlopen
+
+          class Calendar(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.days = {}
+
+              def handle_starttag(self, tag, attrs):
+                  fields = dict(attrs)
+                  if tag == 'td' and 'data-date' in fields and 'data-level' in fields:
+                      day = date.fromisoformat(fields['data-date'])
+                      self.days[day] = int(fields['data-level'])
+
+          owner = os.environ['GITHUB_REPOSITORY_OWNER']
+          request = Request(f'https://github.com/users/{owner}/contributions',
+                            headers={'User-Agent': 'GitHub-Profile-Calendar'})
+          calendar = Calendar()
+          with urlopen(request, timeout=30) as response:
+              calendar.feed(response.read().decode())
+          days = calendar.days
+          if not 365 <= len(days) <= 372 or (max(days)-min(days)).days + 1 != len(days):
+              raise ValueError('Incomplete contribution calendar')
+          start = min(days) - timedelta(days=(min(days).weekday()+1) % 7)
+          columns = (max(days) - start).days // 7 + 1
+          colors = ['#151b23','#033a16','#196c2e','#2ea043','#56d364']
           svg = ['''<svg xmlns="http://www.w3.org/2000/svg" width="960" height="236" viewBox="0 50 960 236">
           <title>Daivik Mankame · Gecko on the contribution calendar</title>
           <style>
@@ -48,12 +57,11 @@ jobs:
           </style>
           <text x="34" y="96" font-size="40" font-weight="bold" letter-spacing="-1">Daivik Mankame</text>
           <text x="34" y="129" class="label">APPLIED ML  /  EMBEDDED SYSTEMS</text>''']
-          step = 896 / len(weeks)
-          for i, week in enumerate(weeks):
-              for day in week['contributionDays']:
-                  color = colors[day['contributionLevel']]
-                  x, y = 34+i*step, 163+day['weekday']*15
-                  svg.append(f'<rect x="{x:.2f}" y="{y}" rx="2.5" width="13" height="13" fill="{color}"/>')
+          step = 896 / columns
+          for day, level in sorted(days.items()):
+              column, row = divmod((day - start).days, 7)
+              x, y = 34 + column * step, 163 + row * 15
+              svg.append(f'<rect data-date="{day}" x="{x:.2f}" y="{y}" rx="2.5" width="13" height="13" fill="{colors[level]}"/>')
           legs = ''
           for x, side, phase in [(6,-1,0),(6,1,-.32),(-8,-1,-.32),(-8,1,0)]:
               legs += f'''<g transform="translate({x} 0) scale(1 {side})"><g>
@@ -76,12 +84,12 @@ jobs:
           </g>''')
           import xml.etree.ElementTree as ET
           ET.fromstring(''.join(svg) + '</svg>')
-          Path('calendar-gecko.svg').write_text('\n'.join(svg+['</svg>']))
+          Path('dated-gecko.svg').write_text('\n'.join(svg+['</svg>']))
       - name: Save only changed activity
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add calendar-gecko.svg
+          git add dated-gecko.svg
           if ! git diff --cached --quiet; then
             git commit -m 'Refresh contribution pulse'
             git pull --rebase origin main
