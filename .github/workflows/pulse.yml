@@ -24,7 +24,7 @@ jobs:
               user(login: $login) {
                 contributionsCollection {
                   contributionCalendar {
-                    weeks { contributionDays { date weekday contributionCount } }
+                    weeks { contributionDays { weekday contributionLevel } }
                   }
                 }
               }
@@ -36,28 +36,24 @@ jobs:
           from pathlib import Path
           weeks = json.loads((Path(os.environ['RUNNER_TEMP']) / 'weeks.json').read_text())
           assert 50 <= len(weeks) <= 54
-          total = sum(d['contributionCount'] for w in weeks for d in w['contributionDays'])
-          svg = [f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 286" width="960" height="286">
-          <title>Daivik Mankame · {total:,} contributions over the past year</title>
+          colors = dict(zip(['NONE','FIRST_QUARTILE','SECOND_QUARTILE','THIRD_QUARTILE','FOURTH_QUARTILE'],
+                            ['#151b23','#033a16','#196c2e','#2ea043','#56d364']))
+          svg = ['''<svg xmlns="http://www.w3.org/2000/svg" width="960" height="236" viewBox="0 50 960 236">
+          <title>Daivik Mankame · Gecko on the contribution calendar</title>
           <style>
-          text{{font-family:Arial,sans-serif;fill:#eff6ff}}
-          .label{{font:14px monospace;letter-spacing:1px;fill:#92b5ca}}
-          @media(prefers-reduced-motion:reduce){{.crawler{{display:none}}}}
+          text {font-family:Arial,sans-serif;fill:#f0f6fc}
+          .label {font:15px monospace;letter-spacing:1px;fill:#9198a1}
+          @media(prefers-color-scheme:light){text{fill:#1f2328}.label{fill:#59636e}}
+          @media(prefers-reduced-motion:reduce){.crawler{display:none}}
           </style>
-          <rect width="960" height="286" rx="20" fill="#081523"/>
-          <text x="32" y="61" font-size="40" font-weight="bold" letter-spacing="-1">Daivik Mankame</text>
-          <text x="34" y="94" class="label">APPLIED ML  /  EMBEDDED SYSTEMS</text>
-          <text x="34" y="146" class="label">CONTRIBUTIONS  /  PAST YEAR</text>
-          <text x="926" y="146" text-anchor="end" font-size="21" font-weight="bold">{total:,}</text>''']
+          <text x="34" y="96" font-size="40" font-weight="bold" letter-spacing="-1">Daivik Mankame</text>
+          <text x="34" y="129" class="label">APPLIED ML  /  EMBEDDED SYSTEMS</text>''']
           step = 896 / len(weeks)
           for i, week in enumerate(weeks):
               for day in week['contributionDays']:
-                  n = int(day['contributionCount'])
-                  date = datetime.date.fromisoformat(day['date'])
-                  color = ['#192f42','#135365','#0b877f','#22c3a1','#89f8cf'][min(4,n.bit_length())]
+                  color = colors[day['contributionLevel']]
                   x, y = 34+i*step, 163+day['weekday']*15
-                  cls = 'hot' if n else 'idle'
-                  svg.append(f'<rect class="{cls}" x="{x:.2f}" y="{y}" rx="3" width="{step-3:.2f}" height="12" fill="{color}" style="--base:{color};--delay:{i*0.14-9:.2f}s"><title>{date} · {n}</title></rect>')
+                  svg.append(f'<rect x="{x:.2f}" y="{y}" rx="2.5" width="13" height="13" fill="{color}"/>')
           legs = ''
           for x, side, phase in [(6,-1,0),(6,1,-.32),(-8,-1,-.32),(-8,1,0)]:
               legs += f'''<g transform="translate({x} 0) scale(1 {side})"><g>
@@ -78,12 +74,14 @@ jobs:
             <circle cx="14" cy="-4" r="2.4" fill="#f8db68"/><circle cx="14" cy="4" r="2.4" fill="#f8db68"/>
             <path d="M14 -5.3v2.6m0 5.4v2.6" stroke="#18251b" stroke-width="1.2"/>
           </g>''')
-          Path('gecko.svg').write_text('\n'.join(svg+['</svg>']))
+          import xml.etree.ElementTree as ET
+          ET.fromstring(''.join(svg) + '</svg>')
+          Path('calendar-gecko.svg').write_text('\n'.join(svg+['</svg>']))
       - name: Save only changed activity
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add gecko.svg
+          git add calendar-gecko.svg
           if ! git diff --cached --quiet; then
             git commit -m 'Refresh contribution pulse'
             git pull --rebase origin main
