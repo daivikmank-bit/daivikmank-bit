@@ -1,0 +1,75 @@
+name: Contribution pulse
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 2 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/pulse.yml']
+permissions:
+  contents: write
+concurrency: contribution-pulse
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read GitHub contribution calendar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api graphql -f login="$GITHUB_REPOSITORY_OWNER" -f query='
+            query($login: String!) {
+              user(login: $login) {
+                contributionsCollection {
+                  contributionCalendar {
+                    weeks { contributionDays { date weekday contributionCount } }
+                  }
+                }
+              }
+            }' --jq '.data.user.contributionsCollection.contributionCalendar.weeks' > "$RUNNER_TEMP/weeks.json"
+      - name: Draw the animated SVG
+        shell: python
+        run: |
+          import os, json, datetime
+          from pathlib import Path
+          weeks = json.loads((Path(os.environ['RUNNER_TEMP']) / 'weeks.json').read_text())
+          assert 50 <= len(weeks) <= 54
+          total = sum(d['contributionCount'] for w in weeks for d in w['contributionDays'])
+          svg = [f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 286" width="960" height="286">
+          <title>Daivik Mankame · {total:,} contributions over the past year</title>
+          <style>
+          text{{font-family:Arial,sans-serif;fill:#eff6ff}}
+          .label{{font:14px monospace;letter-spacing:1px;fill:#92b5ca}}
+          @keyframes scan{{0%,100%{{fill:#ddfff6}} 12%,99%{{fill:var(--base)}}}}
+          @keyframes flow{{to{{stroke-dashoffset:-480}}}}
+          @media(prefers-reduced-motion:no-preference){{.hot{{animation:scan 9s linear infinite;animation-delay:var(--delay)}}.line{{animation:flow 5s linear infinite}}}}
+          </style>
+          <rect width="960" height="286" rx="20" fill="#081523"/>
+          <text x="32" y="61" font-size="40" font-weight="bold" letter-spacing="-1">Daivik Mankame</text>
+          <text x="34" y="94" class="label">APPLIED ML  /  EMBEDDED SYSTEMS</text>
+          <g color="#245166"><path id="wave" d="M515 59H594L606 44L621 76L643 19L664 94L682 50L694 59H757L769 47L782 70L796 32L812 82L825 59H930" fill="none" stroke="currentColor"  stroke-width="3"/>
+          </g><use color="#63fbd4" href="#wave" class="line" style="stroke-dasharray:75 405"/>
+          <text x="34" y="146" class="label">CONTRIBUTIONS  /  PAST YEAR</text>
+          <text x="926" y="146" text-anchor="end" font-size="21" font-weight="bold">{total:,}</text>''']
+          step = 896 / len(weeks)
+          for i, week in enumerate(weeks):
+              for day in week['contributionDays']:
+                  n = int(day['contributionCount'])
+                  date = datetime.date.fromisoformat(day['date'])
+                  color = ['#192f42','#135365','#0b877f','#22c3a1','#89f8cf'][min(4,n.bit_length())]
+                  x, y = 34+i*step, 163+day['weekday']*15
+                  cls = 'hot' if n else 'idle'
+                  svg.append(f'<rect class="{cls}" x="{x:.2f}" y="{y}" rx="3" width="{step-3:.2f}" height="12" fill="{color}" style="--base:{color};--delay:{i*0.14-9:.2f}s"><title>{date} · {n}</title></rect>')
+          Path('pulse.svg').write_text('\n'.join(svg+['</svg>']))
+      - name: Save only changed activity
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add pulse.svg
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh contribution pulse'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
