@@ -1,90 +1,25 @@
 name: Contribution gecko
 on:
   workflow_dispatch:
+  # GitHub's shading levels are relative, so any new contribution can shift
+  # other days. Redraw hourly and on every push to keep the banner in sync.
   schedule:
-    - cron: '17 2 * * *'
+    - cron: '17 * * * *'
   push:
     branches: [main]
-    paths: ['.github/workflows/pulse.yml']
 permissions:
   contents: write
-concurrency: contribution-pulse
+concurrency:
+  group: contribution-pulse
+  cancel-in-progress: true
 jobs:
   draw:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Read public calendar dates and draw the gecko
-        shell: python
-        run: |
-          import os
-          from datetime import date, timedelta
-          from html.parser import HTMLParser
-          from pathlib import Path
-          from urllib.request import Request, urlopen
-
-          class Calendar(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.days = {}
-
-              def handle_starttag(self, tag, attrs):
-                  fields = dict(attrs)
-                  if tag == 'td' and 'data-date' in fields and 'data-level' in fields:
-                      day = date.fromisoformat(fields['data-date'])
-                      self.days[day] = int(fields['data-level'])
-
-          owner = os.environ['GITHUB_REPOSITORY_OWNER']
-          request = Request(f'https://github.com/users/{owner}/contributions',
-                            headers={'User-Agent': 'GitHub-Profile-Calendar'})
-          calendar = Calendar()
-          with urlopen(request, timeout=30) as response:
-              calendar.feed(response.read().decode())
-          days = calendar.days
-          if not 365 <= len(days) <= 372 or (max(days)-min(days)).days + 1 != len(days):
-              raise ValueError('Incomplete contribution calendar')
-          start = min(days) - timedelta(days=(min(days).weekday()+1) % 7)
-          columns = (max(days) - start).days // 7 + 1
-          colors = ['#151b23','#033a16','#196c2e','#2ea043','#56d364']
-          svg = ['''<svg xmlns="http://www.w3.org/2000/svg" width="960" height="236" viewBox="0 50 960 236">
-          <title>Daivik Mankame · Gecko on the contribution calendar</title>
-          <style>
-          text {font-family:Arial,sans-serif;fill:#f0f6fc}
-          .label {font:15px monospace;letter-spacing:1px;fill:#9198a1}
-          @media(prefers-color-scheme:light){text{fill:#1f2328}.label{fill:#59636e}}
-          @media(prefers-reduced-motion:reduce){.crawler{display:none}}
-          </style>
-          <text x="34" y="96" font-size="40" font-weight="bold" letter-spacing="-1">Daivik Mankame</text>
-          <text x="34" y="129" class="label">APPLIED ML  /  EMBEDDED SYSTEMS</text>''']
-          step = 896 / columns
-          for day, level in sorted(days.items()):
-              column, row = divmod((day - start).days, 7)
-              x, y = 34 + column * step, 163 + row * 15
-              svg.append(f'<rect data-date="{day}" x="{x:.2f}" y="{y}" rx="2.5" width="13" height="13" fill="{colors[level]}"/>')
-          legs = ''
-          for x, side, phase in [(6,-1,0),(6,1,-.32),(-8,-1,-.32),(-8,1,0)]:
-              legs += f'''<g transform="translate({x} 0) scale(1 {side})"><g>
-              <animateTransform attributeName="transform" type="rotate" values="-32;32;-32" dur=".64s" begin="{phase}s" repeatCount="indefinite"/>
-              <path d="M0 2L-4 8L2 13M2 13l4 -2M2 13l5 0M2 13l3 3" fill="none" stroke="#111f1c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M0 2L-4 8L2 13M2 13l4 -2M2 13l5 0M2 13l3 3" fill="none" stroke="#b8df63" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-              </g></g>'''
-          route = 'M 45 169 H 914 Q 931 169 931 184 Q 931 199 914 199 H 46 Q 29 199 29 214 Q 29 229 46 229 H 914 Q 931 229 931 244 Q 931 259 914 259 H 45 Q 15 259 15 229 V 199 Q 15 169 45 169'
-          svg.append(f'''<defs><linearGradient id="skin" x2="0" y2="1"><stop stop-color="#eaff85"/><stop offset="1" stop-color="#67ab37"/></linearGradient></defs>
-          <g class="crawler" style="filter:drop-shadow(0 2px 2px #000)">
-            <animateMotion dur="34s" repeatCount="indefinite" rotate="auto" path="{route}"/>
-            <path d="M-8 0 Q-19 -2 -24 4T-38 5Q-30 11 -20 7L-7 4Z" fill="#84bd46" stroke="#1e4825" stroke-width="1">
-              <animate attributeName="d" dur=".64s" repeatCount="indefinite" values="M-8 0 Q-19 -2 -24 4T-38 5Q-30 11 -20 7L-7 4Z;M-8 0 Q-19 4 -24 -3T-38 -5Q-30 -10 -20 -4L-7 4Z;M-8 0 Q-19 -2 -24 4T-38 5Q-30 11 -20 7L-7 4Z"/>
-            </path>
-            {legs}
-            <path d="M-13 0 Q-10 -8 3 -5 Q9 -10 17 -5 Q24 0 17 5 Q9 10 3 5 Q-10 8 -13 0Z" fill="url(#skin)" stroke="#1e4825" stroke-width="1.2"/>
-            <path d="M-9 -2l2 1m3 -2l2 1m-4 4l2 1m4 -1l2 1m2 -5l2 1" stroke="#477632" stroke-width="1.4" stroke-linecap="round"/>
-            <circle cx="14" cy="-4" r="2.4" fill="#f8db68"/><circle cx="14" cy="4" r="2.4" fill="#f8db68"/>
-            <path d="M14 -5.3v2.6m0 5.4v2.6" stroke="#18251b" stroke-width="1.2"/>
-          </g>''')
-          import xml.etree.ElementTree as ET
-          ET.fromstring(''.join(svg) + '</svg>')
-          Path('dated-gecko.svg').write_text('\n'.join(svg+['</svg>']))
+      - name: Read the public calendar and draw the gecko
+        run: python3 scripts/draw_gecko.py dated-gecko.svg
       - name: Save only changed activity
         run: |
           git config user.name 'github-actions[bot]'
