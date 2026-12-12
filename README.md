@@ -1,4 +1,4 @@
-![Daivik Mankame · Applied ML and embedded systems · Gecko crawling across my GitHub contributions](./calendar-gecko.svg)
+![Daivik Mankame · Applied ML and embedded systems · Gecko crawling across my public GitHub contribution calendar](./dated-gecko.svg)
 
 I study **Artificial Intelligence and Machine Learning at RV College of Engineering, Bengaluru**. I like working with signals from real devices, from motor vibrations to electricity meters. My favourite question is how much useful information a small model can extract with limited memory, power and time.
 
