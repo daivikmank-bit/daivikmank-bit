@@ -21,6 +21,8 @@
 ## Hackathons
 
 - **Winner** · IBM SkillsBuild South India Hackathon and Arithmenia 5.0
-- **Third place** · Clonefest 2.0
+- **Third place** · Clonefest 2.0 and IBM SkillsBuild National level
+- **Finalist** · Scalar X WisprFlow Voice AI Hackathon
+
 
 I’m interested in collaborating on edge AI, energy systems and time-series ML. [Browse my repositories](https://github.com/daivikmank-bit?tab=repositories) or [see how the animation works](https://github.com/daivikmank-bit/daivikmank-bit/blob/main/scripts/draw_gecko.py).
