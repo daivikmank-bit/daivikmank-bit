@@ -410,6 +410,7 @@ rect.day{stroke:#ffffff0d;stroke-width:1}
 <rect class="day l0" data-date="2026-12-19" data-level="0" x="886" y="264" rx="2.5" width="13" height="13"/>
 <rect class="day l4" data-date="2026-12-20" data-level="4" x="902" y="168" rx="2.5" width="13" height="13"/>
 <rect class="day l1" data-date="2026-12-21" data-level="1" x="902" y="184" rx="2.5" width="13" height="13"/>
+<rect class="day l0" data-date="2026-12-22" data-level="0" x="902" y="200" rx="2.5" width="13" height="13"/>
 <text class="axis" x="773" y="300">Less</text>
 <rect class="day l0" x="805" y="290" rx="2.5" width="13" height="13"/>
 <rect class="day l1" x="821" y="290" rx="2.5" width="13" height="13"/>
